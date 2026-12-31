@@ -13,14 +13,32 @@ const mongodbUri = z
   });
 const jwtSecret = z.string().min(32);
 
-function seconds(defaultValue: number) {
+const ONE_YEAR_IN_SECONDS = 365 * 24 * 60 * 60;
+
+function positiveInteger(defaultValue: number, max: number) {
   return z
     .string()
     .regex(/^[1-9]\d*$/)
     .transform(Number)
-    .pipe(z.number().max(365 * 24 * 60 * 60))
+    .pipe(z.number().max(max))
     .default(defaultValue);
 }
+
+/** An empty value in the .env file counts as not set. */
+function optional<T extends z.ZodType>(schema: T) {
+  return z.preprocess((value) => (value === '' ? undefined : value), schema.optional());
+}
+
+const llmBaseUrl = z
+  .url({ protocol: /^https?$/, abort: true })
+  .refine((url) => new URL(url).username === '' && new URL(url).password === '', {
+    abort: true,
+    params: { problem: 'must not contain a user name or password' },
+  })
+  // The path of each request is added at the end, so nothing may follow the address.
+  .refine((url) => !/[?#]/.test(url), {
+    params: { problem: 'must not contain a query or a fragment' },
+  });
 
 const settingsSchema = z
   .object({
@@ -36,8 +54,24 @@ const settingsSchema = z
     MONGODB_URI: mongodbUri,
     JWT_ACCESS_SECRET: jwtSecret,
     JWT_REFRESH_SECRET: jwtSecret,
-    ACCESS_TOKEN_TTL_SECONDS: seconds(15 * 60),
-    REFRESH_TOKEN_TTL_SECONDS: seconds(7 * 24 * 60 * 60),
+    ACCESS_TOKEN_TTL_SECONDS: positiveInteger(15 * 60, ONE_YEAR_IN_SECONDS),
+    REFRESH_TOKEN_TTL_SECONDS: positiveInteger(7 * 24 * 60 * 60, ONE_YEAR_IN_SECONDS),
+    LLM_BASE_URL: llmBaseUrl,
+    LLM_MODEL: z.string().trim().min(1),
+    // Only characters that are safe in a header. Otherwise fetch fails with an error that shows the key.
+    LLM_API_KEY: optional(z.string().regex(/^[\x21-\x7e]+$/)),
+    // The built-in fetch gives up after 300 seconds, so our own limit must come first.
+    LLM_TIMEOUT_SECONDS: positiveInteger(120, 280),
+    LLM_MAX_OUTPUT_TOKENS: positiveInteger(2048, 1_000_000),
+    LLM_TEMPERATURE: optional(
+      z
+        .string()
+        .regex(/^\d+(\.\d+)?$/)
+        .transform(Number)
+        .pipe(z.number().max(2)),
+    ),
+    // The names differ between models, so only the form is checked.
+    LLM_REASONING_EFFORT: optional(z.string().regex(/^[\w-]+$/)),
   })
   .refine((settings) => settings.JWT_ACCESS_SECRET !== settings.JWT_REFRESH_SECRET, {
     path: ['JWT_REFRESH_SECRET'],

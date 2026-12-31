@@ -1,0 +1,3 @@
+# The OpenAI-compatible API cannot set the context size, so it is fixed here.
+FROM gpt-oss:20b
+PARAMETER num_ctx 16384

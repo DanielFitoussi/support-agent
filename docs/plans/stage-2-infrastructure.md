@@ -27,11 +27,11 @@ Status: approved on 2026-12-31.
 - [x] `npm test` runs everything
 
 ### Task 3: database, login and Swagger
-- [ ] Local MongoDB, and a separate test database
-- [ ] A seed command creates two sample offices. There is no registration
-- [ ] Login, refresh and logout. Short access token, single-use refresh token stored in the database
-- [ ] Only a hash of the password is stored
-- [ ] Swagger page for every endpoint
+- [x] Local MongoDB, and a separate test database
+- [x] A seed command creates two sample offices. There is no registration
+- [x] Login, refresh and logout. Short access token, single-use refresh token stored in the database
+- [x] Only a hash of the password is stored
+- [x] Swagger page for every endpoint
 
 ### Task 4: model connection
 - [ ] One LLM client interface, an OpenAI-compatible implementation and a mock for tests

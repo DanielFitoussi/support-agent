@@ -32,6 +32,9 @@ function toKnownError(error: unknown): AppError | undefined {
 
 // Express recognises an error handler by its four parameters.
 export const errorHandler: ErrorRequestHandler = (error, req, res, _next) => {
+  // The client left while it was sending the body. The request log writes the only line about it.
+  if (error?.type === 'request.aborted') return;
+
   const known = toKnownError(error);
 
   if (known) {
