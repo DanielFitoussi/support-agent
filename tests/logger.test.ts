@@ -30,6 +30,13 @@ describe('createLogger', () => {
     'token',
     'accessToken',
     'refreshToken',
+    'passwordHash',
+    'tokenHash',
+    'MONGODB_URI',
+    'JWT_ACCESS_SECRET',
+    'JWT_REFRESH_SECRET',
+    'SEED_SMALL_OFFICE_PASSWORD',
+    'SEED_LARGE_OFFICE_PASSWORD',
   ])('redacts %s at every supported depth', (key) => {
     const logs = captureLogs();
     const logger = createLogger('info', logs.destination);

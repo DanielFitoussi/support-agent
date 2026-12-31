@@ -20,11 +20,11 @@ Status: approved on 2026-12-31.
 - [x] `docs/decisions.md` skeleton and this plan
 
 ### Task 2: server skeleton
-- [ ] Express app separated from the listening server, port 3000 by default
-- [ ] Settings checked at startup. A missing one stops the server and is named. Add `.env.example`
-- [ ] JSON logs with Pino, with the request ID on every line
-- [ ] Central error handling
-- [ ] `npm test` runs everything
+- [x] Express app separated from the listening server, port 3000 by default
+- [x] Settings checked at startup. A missing one stops the server and is named. Add `.env.example`
+- [x] JSON logs with Pino, with the request ID on every line
+- [x] Central error handling
+- [x] `npm test` runs everything
 
 ### Task 3: database, login and Swagger
 - [ ] Local MongoDB, and a separate test database

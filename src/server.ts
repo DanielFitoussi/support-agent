@@ -1,7 +1,9 @@
 import type { AddressInfo } from 'node:net';
 import { createApp } from './app';
 import { ConfigError, loadConfig, type Config } from './config';
+import { connectDatabase, DatabaseError } from './database';
 import { createLogger } from './logger';
+import { createRoutes } from './routes';
 
 function readConfig(): Config {
   try {
@@ -14,14 +16,26 @@ function readConfig(): Config {
   }
 }
 
-const config = readConfig();
-const logger = createLogger(config.LOG_LEVEL);
+async function main(): Promise<void> {
+  const config = readConfig();
+  const logger = createLogger(config.LOG_LEVEL);
 
-const server = createApp({ logger }).listen(config.PORT, (error) => {
-  if (error) {
-    logger.fatal({ err: error }, 'server could not start');
+  try {
+    await connectDatabase(config.MONGODB_URI);
+  } catch (error) {
+    if (!(error instanceof DatabaseError)) throw error;
+    logger.fatal({ reason: error.message }, 'database connection failed');
     process.exit(1);
   }
-  const { port } = server.address() as AddressInfo;
-  logger.info({ port }, 'server started');
-});
+
+  const server = createApp({ logger, routes: createRoutes(config) }).listen(config.PORT, (error) => {
+    if (error) {
+      logger.fatal({ err: error }, 'server could not start');
+      process.exit(1);
+    }
+    const { port } = server.address() as AddressInfo;
+    logger.info({ port }, 'server started');
+  });
+}
+
+void main();
