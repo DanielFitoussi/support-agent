@@ -8,7 +8,7 @@ Current stage: 2, infrastructure and tracing. Read `docs/plans/stage-2-infrastru
 
 ## Stack
 Node.js, Express, TypeScript, MongoDB (local), Jest and Supertest, Zod, Pino, Swagger.
-The model runs in Ollama. Traces use OpenTelemetry and are shown in Langfuse.
+The model runs in Ollama. Traces use OpenTelemetry and are shown in Phoenix.
 
 ## How we work
 1. Do one task at a time, on its own branch. Never work on `main`.

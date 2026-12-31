@@ -2,7 +2,7 @@
 
 Status: approved on 2026-12-31.
 
-**Goal:** a small server. A customer office logs in, sends a message and gets a real answer from the model. The whole path is visible in Langfuse.
+**Goal:** a small server. A customer office logs in, sends a message and gets a real answer from the model. The whole path is visible in Phoenix.
 
 **Not in this stage:** agents, knowledge search, printers, user interface, deployment.
 
@@ -16,16 +16,11 @@ Status: approved on 2026-12-31.
 ## Tasks (one branch and one pull request each)
 
 ### Task 1: documents
-- [ ] `CLAUDE.md`
-- [ ] `docs/decisions.md` skeleton and this plan
-
-### Early check: Langfuse and the model together
-- [ ] Run Langfuse in Docker on the development computer
-- [ ] Run the model at the same time and record the free memory
-- [ ] If it is too heavy, ask before moving to Langfuse Cloud
+- [x] `CLAUDE.md`
+- [x] `docs/decisions.md` skeleton and this plan
 
 ### Task 2: server skeleton
-- [ ] Express app separated from the listening server, port 4000 (Langfuse uses 3000)
+- [ ] Express app separated from the listening server, port 3000 by default
 - [ ] Settings checked at startup. A missing one stops the server and is named. Add `.env.example`
 - [ ] JSON logs with Pino, with the request ID on every line
 - [ ] Central error handling
@@ -45,11 +40,12 @@ Status: approved on 2026-12-31.
 - [ ] A clear error when the model is down or slow
 
 ### Task 5: tracing
-- [ ] OpenTelemetry traces sent to Langfuse
+- [ ] Phoenix installed locally, with a price set for the model
+- [ ] OpenTelemetry traces sent to Phoenix
 - [ ] Every model call shows model name, time, tokens and estimated cost
 - [ ] Token prices are settings, with their source and date. Reports say "estimated cost"
 - [ ] No passwords, tokens or keys in logs or traces
-- [ ] The server keeps working when Langfuse is down
+- [ ] The server keeps working when Phoenix is down
 
 ## Test cases
 | Case | Expected result |
@@ -63,14 +59,14 @@ Status: approved on 2026-12-31.
 | Model changed in the settings | The request uses the new model, with no code change |
 | Search for secrets in logs and traces | Nothing is found |
 
-All of these run without a real model. One manual check at the end uses the real model and Langfuse.
+All of these run without a real model. One manual check at the end uses the real model and Phoenix.
 
 ## Technical choices
 - OpenAI-compatible API: Ollama and many providers support it. It cannot set the context size, so an Ollama model variant with a fixed size will be created.
 - TypeScript stays on version 6, because ts-jest does not support version 7 yet.
-- `@opentelemetry/sdk-node` stays below 0.300, as Langfuse requires.
+- Phoenix shows the traces. It runs locally with Python, without Docker or a cloud account. The server sends standard OpenTelemetry data, so another tool can replace it with small changes.
 
 ## Done when
-- A real model call is visible in Langfuse with time, tokens and cost.
+- A real model call is visible in Phoenix with time, tokens and cost.
 - All tests pass without a real model.
 - The mandatory requirements table for this stage was reviewed and approved.
