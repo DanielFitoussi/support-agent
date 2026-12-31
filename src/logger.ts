@@ -11,6 +11,13 @@ const SECRET_KEYS = [
   'token',
   'accessToken',
   'refreshToken',
+  'passwordHash',
+  'tokenHash',
+  'MONGODB_URI',
+  'JWT_ACCESS_SECRET',
+  'JWT_REFRESH_SECRET',
+  'SEED_SMALL_OFFICE_PASSWORD',
+  'SEED_LARGE_OFFICE_PASSWORD',
 ];
 
 // Pino matches exact paths, so each key is listed at the top level and up to two levels down.

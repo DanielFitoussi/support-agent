@@ -10,3 +10,7 @@ export class AppError extends Error {
     super(message);
   }
 }
+
+export function unauthorized(): AppError {
+  return new AppError(401, 'UNAUTHORIZED', 'A valid access token is required.');
+}
