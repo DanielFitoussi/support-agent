@@ -43,6 +43,7 @@ describe('OpenAPI document', () => {
     ['post', '/auth/refresh', ['200', '400', '401', '413', '500']],
     ['post', '/auth/logout', ['204', '400', '401', '413', '500']],
     ['get', '/auth/me', ['200', '401', '500']],
+    ['post', '/messages', ['200', '400', '401', '413', '500', '502', '503', '504']],
   ])('lists the responses of %s %s', async (method, path, statuses) => {
     const { responses } = (await readDocument()).paths[path][method];
     expect(Object.keys(responses).sort()).toEqual(statuses);
@@ -59,13 +60,15 @@ describe('OpenAPI document', () => {
       required: ['customerId', 'password'],
       properties: { customerId: { type: 'string', maxLength: 50 }, password: { type: 'string' } },
     });
+    expect(schemas.MessageBody.properties.message).toMatchObject({ minLength: 1, maxLength: 4000 });
     expect(schemas.Office.properties.size.enum).toEqual(['small', 'large']);
   });
 
-  it('asks for the access token only on the protected endpoint', async () => {
+  it('asks for the access token only on the protected endpoints', async () => {
     const { paths, components } = await readDocument();
     expect(components.securitySchemes.accessToken).toMatchObject({ type: 'http', scheme: 'bearer' });
     expect(paths['/auth/me'].get.security).toEqual([{ accessToken: [] }]);
+    expect(paths['/messages'].post.security).toEqual([{ accessToken: [] }]);
     expect(paths['/auth/login'].post.security).toBeUndefined();
   });
 });

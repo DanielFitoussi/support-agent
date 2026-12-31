@@ -18,6 +18,8 @@ const SECRET_KEYS = [
   'JWT_REFRESH_SECRET',
   'SEED_SMALL_OFFICE_PASSWORD',
   'SEED_LARGE_OFFICE_PASSWORD',
+  'LLM_API_KEY',
+  'apiKey',
 ];
 
 // Pino matches exact paths, so each key is listed at the top level and up to two levels down.

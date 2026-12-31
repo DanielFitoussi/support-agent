@@ -14,8 +14,9 @@ useTestDatabase();
 /** Runs the real entry file, with only the given settings. Never loads .env. */
 function startServer(settings: Record<string, string>) {
   const env: NodeJS.ProcessEnv = { ...process.env, ...settings };
-  for (const name of [...Object.keys(validSettings), 'PORT', 'LOG_LEVEL']) {
-    if (!(name in settings)) delete env[name];
+  for (const name of Object.keys(env)) {
+    const isSetting = name in validSettings || name === 'PORT' || name === 'LOG_LEVEL' || name.startsWith('LLM_');
+    if (isSetting && !(name in settings)) delete env[name];
   }
   const server = spawn(process.execPath, ['--import', 'tsx', 'src/server.ts'], { cwd: root, env });
   child = server;
@@ -46,7 +47,8 @@ describe('server process', () => {
     expect(output()).not.toContain('secret-port');
   }, 20_000);
 
-  it('starts with valid settings and answers requests', async () => {
+  // Nothing listens at the model address of these settings.
+  it('starts while the model is down, and answers requests', async () => {
     const { server, output } = startServer(settings);
     while (!output().includes('server started')) {
       await Promise.race([once(server.stdout, 'data'), once(server, 'close')]);

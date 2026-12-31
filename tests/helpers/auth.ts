@@ -1,20 +1,25 @@
 import request from 'supertest';
 import { createApp } from '../../src/app';
 import { loadConfig } from '../../src/config';
+import type { LlmClient } from '../../src/llm/llm-client';
 import { createLogger } from '../../src/logger';
 import { OfficeModel } from '../../src/models/office';
 import { createRoutes } from '../../src/routes';
 import { hashPassword } from '../../src/services/password-service';
 import { captureLogs } from './log-capture';
+import { createMockLlm } from './mock-llm';
 import { validSettings } from './settings';
 
 export const PASSWORD = 'correct-password';
 
 /** The real app with the real routes. Logs everything, so tests can search the logs for secrets. */
-export function createTestApp() {
+export function createTestApp(options: { llm?: LlmClient; settings?: Record<string, string> } = {}) {
   const logs = captureLogs();
   const logger = createLogger('trace', logs.destination);
-  const app = createApp({ logger, routes: createRoutes(loadConfig(validSettings)) });
+  const config = loadConfig({ ...validSettings, ...options.settings });
+  // With settings of its own, a test checks the real client. All others get the mock.
+  const llm = options.llm ?? (options.settings ? undefined : createMockLlm());
+  const app = createApp({ logger, routes: createRoutes(config, llm) });
 
   const post = (path: string, body?: object) => request(app).post(path).send(body);
   return {
@@ -26,6 +31,8 @@ export function createTestApp() {
     logout: (refreshToken: string) => post('/auth/logout', { refreshToken }),
     me: (accessToken: string) =>
       request(app).get('/auth/me').set('Authorization', `Bearer ${accessToken}`),
+    sendMessage: (accessToken: string, body: object) =>
+      post('/messages', body).set('Authorization', `Bearer ${accessToken}`),
     post,
   };
 }

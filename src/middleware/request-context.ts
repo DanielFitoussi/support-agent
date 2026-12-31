@@ -19,17 +19,19 @@ export function requestContext(logger: Logger): RequestHandler {
     req.log = logger.child({ requestId: req.id });
     res.setHeader('X-Request-Id', req.id);
 
-    res.on('finish', () => {
-      req.log.info(
-        {
-          method: req.method,
-          // The query string is left out because it can contain secrets.
-          path: req.originalUrl.split('?')[0],
-          status: res.statusCode,
-          durationMs: Math.round(performance.now() - startedAt),
-        },
-        'request finished',
-      );
+    // Unlike "finish", "close" also happens when the connection is cut before the answer was sent.
+    res.once('close', () => {
+      const details = {
+        method: req.method,
+        // The query string is left out because it can contain secrets.
+        path: req.originalUrl.split('?')[0],
+        durationMs: Math.round(performance.now() - startedAt),
+      };
+      if (res.writableFinished) {
+        req.log.info({ ...details, status: res.statusCode }, 'request finished');
+      } else {
+        req.log.warn(details, 'request aborted');
+      }
     });
 
     next();

@@ -11,6 +11,7 @@ import {
   tokenPairSchema,
 } from './schemas/auth';
 import { errorSchema } from './schemas/error';
+import { messageAnswerSchema, messageBodySchema } from './schemas/message';
 
 const registry = new OpenAPIRegistry();
 
@@ -86,6 +87,23 @@ const endpoints: RouteConfig[] = [
       200: json('The office that the access token belongs to.', officeSchema),
       401: json('The access token is missing or invalid, or the office no longer exists.', errorSchema),
       ...serverError,
+    },
+  },
+  {
+    method: 'post',
+    path: '/messages',
+    tags: ['Messages'],
+    summary: 'Send one message and get an answer from the model',
+    description: 'Nothing is stored, and the model does not know earlier messages.',
+    security: [{ [accessToken.name]: [] }],
+    request: body(messageBodySchema),
+    responses: {
+      200: json('The answer. The request ID finds the logs of this request.', messageAnswerSchema),
+      401: json('The access token is missing or invalid.', errorSchema),
+      502: json('The model returned an error or an unusable answer.', errorSchema),
+      503: json('The model cannot be reached.', errorSchema),
+      504: json('The model did not answer in time.', errorSchema),
+      ...bodyErrors,
     },
   },
 ];

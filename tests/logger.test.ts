@@ -37,6 +37,8 @@ describe('createLogger', () => {
     'JWT_REFRESH_SECRET',
     'SEED_SMALL_OFFICE_PASSWORD',
     'SEED_LARGE_OFFICE_PASSWORD',
+    'LLM_API_KEY',
+    'apiKey',
   ])('redacts %s at every supported depth', (key) => {
     const logs = captureLogs();
     const logger = createLogger('info', logs.destination);

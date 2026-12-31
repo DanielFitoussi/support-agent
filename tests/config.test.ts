@@ -21,6 +21,11 @@ describe('loadConfig', () => {
         LOG_LEVEL: 'debug',
         ACCESS_TOKEN_TTL_SECONDS: '60',
         REFRESH_TOKEN_TTL_SECONDS: '120',
+        LLM_API_KEY: 'model-key',
+        LLM_TIMEOUT_SECONDS: '30',
+        LLM_MAX_OUTPUT_TOKENS: '500',
+        LLM_TEMPERATURE: '0.3',
+        LLM_REASONING_EFFORT: 'low',
       }),
     ).toEqual({
       ...validSettings,
@@ -29,6 +34,11 @@ describe('loadConfig', () => {
       LOG_LEVEL: 'debug',
       ACCESS_TOKEN_TTL_SECONDS: 60,
       REFRESH_TOKEN_TTL_SECONDS: 120,
+      LLM_API_KEY: 'model-key',
+      LLM_TIMEOUT_SECONDS: 30,
+      LLM_MAX_OUTPUT_TOKENS: 500,
+      LLM_TEMPERATURE: 0.3,
+      LLM_REASONING_EFFORT: 'low',
     });
   });
 
@@ -39,6 +49,8 @@ describe('loadConfig', () => {
       LOG_LEVEL: 'info',
       ACCESS_TOKEN_TTL_SECONDS: 15 * 60,
       REFRESH_TOKEN_TTL_SECONDS: 7 * 24 * 60 * 60,
+      LLM_TIMEOUT_SECONDS: 120,
+      LLM_MAX_OUTPUT_TOKENS: 2048,
     });
   });
 
@@ -65,7 +77,7 @@ describe('loadConfig', () => {
     expect(errorMessage({ ...validSettings, PORT: port })).toContain('PORT');
   });
 
-  it.each(['MONGODB_URI', 'JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET'])('names %s when it is missing', (name) => {
+  it.each(['MONGODB_URI', 'JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET', 'LLM_BASE_URL', 'LLM_MODEL'])('names %s when it is missing', (name) => {
     expect(errorMessage({ ...validSettings, [name]: undefined })).toBe(`Invalid settings: ${name} (missing)`);
   });
 
@@ -75,6 +87,22 @@ describe('loadConfig', () => {
     ['JWT_REFRESH_SECRET', 'hidden-value-that-is-31-chars-x'],
     ['ACCESS_TOKEN_TTL_SECONDS', '0'],
     ['REFRESH_TOKEN_TTL_SECONDS', '7d'],
+    ['LLM_BASE_URL', ''],
+    ['LLM_BASE_URL', 'hidden-value'],
+    ['LLM_BASE_URL', 'ftp://hidden-value/v1'],
+    ['LLM_MODEL', ''],
+    ['LLM_MODEL', '   '],
+    ['LLM_API_KEY', 'hidden value'],
+    ['LLM_API_KEY', 'hidden\nvalue'],
+    ['LLM_API_KEY', 'hidden-\u05d0'],
+    ['LLM_TIMEOUT_SECONDS', '0'],
+    ['LLM_TIMEOUT_SECONDS', '281'],
+    ['LLM_MAX_OUTPUT_TOKENS', '0'],
+    ['LLM_MAX_OUTPUT_TOKENS', '1.5'],
+    ['LLM_TEMPERATURE', '-1'],
+    ['LLM_TEMPERATURE', '2.1'],
+    ['LLM_TEMPERATURE', 'warm'],
+    ['LLM_REASONING_EFFORT', 'very hidden'],
   ])('rejects an invalid %s without showing its value', (name, value) => {
     expect(errorMessage({ ...validSettings, [name]: value })).toBe(`Invalid settings: ${name} (invalid)`);
   });
@@ -86,6 +114,32 @@ describe('loadConfig', () => {
     });
     expect(message).toContain('JWT_REFRESH_SECRET (must differ from JWT_ACCESS_SECRET)');
     expect(message).not.toContain(validSettings.JWT_ACCESS_SECRET);
+  });
+});
+
+describe('model settings', () => {
+  it.each([
+    ['http://hidden-user:hidden-pass@host/v1', 'must not contain a user name or password'],
+    ['http://hidden-user@host/v1', 'must not contain a user name or password'],
+    ['http://:hidden-pass@host/v1', 'must not contain a user name or password'],
+    ['http://host/v1?key=hidden', 'must not contain a query or a fragment'],
+    ['http://host/v1#hidden', 'must not contain a query or a fragment'],
+  ])('rejects the address %s without showing it', (url, problem) => {
+    expect(errorMessage({ ...validSettings, LLM_BASE_URL: url })).toBe(
+      `Invalid settings: LLM_BASE_URL (${problem})`,
+    );
+  });
+
+  it('treats an empty optional value as not set', () => {
+    const empty = { LLM_API_KEY: '', LLM_TEMPERATURE: '', LLM_REASONING_EFFORT: '' };
+    const config = loadConfig({ ...validSettings, ...empty });
+    expect(config.LLM_API_KEY).toBeUndefined();
+    expect(config.LLM_TEMPERATURE).toBeUndefined();
+    expect(config.LLM_REASONING_EFFORT).toBeUndefined();
+  });
+
+  it('accepts a temperature of zero', () => {
+    expect(loadConfig({ ...validSettings, LLM_TEMPERATURE: '0' }).LLM_TEMPERATURE).toBe(0);
   });
 });
 
